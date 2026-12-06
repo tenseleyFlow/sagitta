@@ -43,12 +43,16 @@
                 { match: "^\\s*([A-Za-z_][A-Za-z0-9_]*)(\\+?=)",
                   captures: { 1: "variable", 2: "operator" }, consume: 2 },
                 "include:shell_tail",
-                { match: "[A-Za-z_][A-Za-z_]*", attr: "text" },
             ],
         },
         shell_tail: {
             rules: [
-                { match: "#.*$", attr: "comment" },
+                # Match a shell word start, not a suffix inside a word.
+                # Captures preserve adjacent operators and brackets without
+                # lookbehind, including comments after `;` or `&&`.
+                { match: "(^|\\s|([|&;<>]+)|([()]+))(#.*$)",
+                  captures: { 2: "operator", 3: "punct.bracket", 4: "comment" },
+                  consume: 4 },
                 { match: "\\$'", attr: "string", push: "ansi_sq" },
                 { match: "'", attr: "string", push: "sq" },
                 { match: "\"", attr: "string", push: "dq" },
@@ -73,12 +77,16 @@
                   attr: "function.builtin" },
                 { match: "\\b(awk|cat|chmod|cp|cut|date|env|find|grep|head|ln|mkdir|mv|rm|sed|sort|tail|tee|touch|tr|wc|xargs)\\b",
                   attr: "function.builtin" },
+                { match: "(^|\\s|([|&;<>]+)|([()]+))(--[A-Za-z0-9][A-Za-z0-9_-]*|-[A-Za-z0-9]+)",
+                  captures: { 2: "operator", 3: "punct.bracket", 4: "constant" },
+                  consume: 4 },
                 { match: "\\[\\[|\\]\\]|\\[|\\]", attr: "punct.bracket" },
-                { match: "--[A-Za-z0-9][A-Za-z0-9_-]*|-[A-Za-z0-9]+",
-                  attr: "constant" },
                 { match: "[0-9]+", attr: "number" },
                 { match: "&&|\\|\\||;;|;&|;;&|[|&;<>]", attr: "operator" },
                 { match: "[(){}]", attr: "punct.bracket" },
+                # Keep digits inside identifiers in every shell-tail user,
+                # including the rest of a heredoc's opening line.
+                { match: "[A-Za-z_][A-Za-z0-9_]*", attr: "text" },
             ],
         },
         heredoc_pending: { include: "shell_tail", at_eol: "set:heredoc" },
