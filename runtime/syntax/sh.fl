@@ -43,6 +43,7 @@
                 { match: "^\\s*([A-Za-z_][A-Za-z0-9_]*)(\\+?=)",
                   captures: { 1: "variable", 2: "operator" }, consume: 2 },
                 "include:shell_tail",
+                { match: "[A-Za-z_][A-Za-z0-9_]*", attr: "text" },
             ],
         },
         shell_tail: {
@@ -84,9 +85,6 @@
                 { match: "[0-9]+", attr: "number" },
                 { match: "&&|\\|\\||;;|;&|;;&|[|&;<>]", attr: "operator" },
                 { match: "[(){}]", attr: "punct.bracket" },
-                # Keep digits inside identifiers in every shell-tail user,
-                # including the rest of a heredoc's opening line.
-                { match: "[A-Za-z_][A-Za-z0-9_]*", attr: "text" },
             ],
         },
         heredoc_pending: { include: "shell_tail", at_eol: "set:heredoc" },
