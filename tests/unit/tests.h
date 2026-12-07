@@ -3083,6 +3083,8 @@ void test_syn_sh_options_inside_words_are_text(void);
 void test_syn_sh_identifiers_keep_digits(void);
 void test_syn_sh_hash_inside_words_is_text(void);
 void test_syn_sh_word_start_controls(void);
+void test_syn_sh_word_fragments_keep_boundaries(void);
+void test_syn_sh_make_recipe_word_start_is_comment(void);
 void test_theme_defaults_compile_with_full_attr_coverage(void);
 void test_theme_picker_preview_cancel_is_transactional(void);
 void test_theme_picker_accept_keys_and_toggle_history(void);

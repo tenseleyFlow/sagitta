@@ -121,3 +121,53 @@ void test_syn_sh_word_start_controls(void)
 
     sh_assert_cases(cases, YEW_ARRAY_LEN(cases));
 }
+
+void test_syn_sh_word_fragments_keep_boundaries(void)
+{
+    static const ShWordCase cases[] = {
+        {"printf path/#literal", "#literal", YEW_ATTR_TEXT},
+        {"printf 'word'#literal", "#literal", YEW_ATTR_TEXT},
+        {"printf \"word\"#literal", "#literal", YEW_ATTR_TEXT},
+        {"printf x[0]#literal", "#literal", YEW_ATTR_TEXT},
+        {"printf x{word}#literal", "#literal", YEW_ATTR_TEXT},
+        {"printf foo\\ #literal", "#literal", YEW_ATTR_TEXT},
+        {"printf $x#literal", "#literal", YEW_ATTR_TEXT},
+        {"printf ${x}#literal", "#literal", YEW_ATTR_TEXT},
+        {"printf $((1))#literal", "#literal", YEW_ATTR_TEXT},
+        {"printf $(printf x)#literal", "#literal", YEW_ATTR_TEXT},
+        {"printf `printf x`#literal", "#literal", YEW_ATTR_TEXT},
+        {"printf /-n", "-n", YEW_ATTR_TEXT},
+        {"printf 'word'-n", "-n", YEW_ATTR_TEXT},
+        {"printf foo\\ -n", "-n", YEW_ATTR_TEXT},
+        {"printf x>#comment", "#comment", YEW_ATTR_COMMENT},
+    };
+
+    sh_assert_cases(cases, YEW_ARRAY_LEN(cases));
+}
+
+void test_syn_sh_make_recipe_word_start_is_comment(void)
+{
+    const SynDef *def = yew_syn_def_for(yew_syn_lang_named("make"));
+    SynEngine *engine;
+    SynSpan spans[64];
+    SynLineOut out = {spans, 0U, YEW_ARRAY_LEN(spans), 0U, 0U};
+    static const char target[] = "all:";
+    static const char recipe[] = "\t# shell comment";
+    u32 entry;
+    u32 off;
+
+    YEW_ASSERT_NOT_NULL(def);
+    engine = yew_syn_engine_new((SynDef *)def);
+    YEW_ASSERT_NOT_NULL(engine);
+    yew_syn_line(engine, YEW_SYN_STATE_ROOT, (const u8 *)target,
+                 (u32)strlen(target), &out);
+    YEW_ASSERT_EQ_U64(out.stop, YEW_SYN_STOP_OK);
+    entry = out.exit_state;
+    yew_syn_line(engine, entry, (const u8 *)recipe,
+                 (u32)strlen(recipe), &out);
+    YEW_ASSERT_EQ_U64(out.stop, YEW_SYN_STOP_OK);
+    YEW_ASSERT_EQ_U64(sh_attr_at(&out, 0U), YEW_ATTR_WHITESPACE_SPECIAL);
+    for (off = 1U; off < strlen(recipe); off++)
+        YEW_ASSERT_EQ_U64(sh_attr_at(&out, off), YEW_ATTR_COMMENT);
+    yew_syn_engine_free(engine);
+}

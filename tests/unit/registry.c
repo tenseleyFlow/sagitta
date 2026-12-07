@@ -3049,6 +3049,8 @@ const YewTest yew_tests[] = {
     T(syn_sh_identifiers_keep_digits),
     T(syn_sh_hash_inside_words_is_text),
     T(syn_sh_word_start_controls),
+    T(syn_sh_word_fragments_keep_boundaries),
+    T(syn_sh_make_recipe_word_start_is_comment),
     T(theme_defaults_compile_with_full_attr_coverage),
     T(theme_picker_preview_cancel_is_transactional),
     T(theme_picker_accept_keys_and_toggle_history),
