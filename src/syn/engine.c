@@ -3068,7 +3068,8 @@ static void emit_match(SynLineOut *out, const SynRule *rule,
                 cap.hi < cap.lo)
                 continue;
             if (cap.lo <= p && p < cap.hi) {
-                attr = rule->caps[g];
+                attr = rule->caps[g] == YEW_ATTR_TEXT ?
+                    YEW_ATTR_CONSTANT : rule->caps[g];
                 if (cap.hi < end)
                     end = (u32)cap.hi;
             } else if (p < cap.lo && cap.lo < end) {
