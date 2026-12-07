@@ -5,6 +5,7 @@
 #include "syn/attr.h"
 #include "syn/defs.h"
 #include "syn/engine.h"
+#include "text/piece.h"
 
 /* Ordinary shell words must not acquire option, number or comment spans
  * from their interior. Real word-start options and comments, arithmetic,
@@ -149,25 +150,43 @@ void test_syn_sh_make_recipe_word_start_is_comment(void)
 {
     const SynDef *def = yew_syn_def_for(yew_syn_lang_named("make"));
     SynEngine *engine;
+    SynBuf syn;
+    TextBuf *tb;
+    SynSettleReport report;
     SynSpan spans[64];
     SynLineOut out = {spans, 0U, YEW_ARRAY_LEN(spans), 0U, 0U};
-    static const char target[] = "all:";
+    static const char source[] = "all:\n\tprintf ok\n\t# shell comment\n";
     static const char recipe[] = "\t# shell comment";
-    u32 entry;
+    u32 pass;
     u32 off;
 
     YEW_ASSERT_NOT_NULL(def);
     engine = yew_syn_engine_new((SynDef *)def);
     YEW_ASSERT_NOT_NULL(engine);
-    yew_syn_line(engine, YEW_SYN_STATE_ROOT, (const u8 *)target,
-                 (u32)strlen(target), &out);
-    YEW_ASSERT_EQ_U64(out.stop, YEW_SYN_STOP_OK);
-    entry = out.exit_state;
-    yew_syn_line(engine, entry, (const u8 *)recipe,
+    tb = yew_textbuf_from_bytes((const u8 *)source, strlen(source));
+    YEW_ASSERT_NOT_NULL(tb);
+    yew_syn_buf_init(&syn);
+    yew_syn_buf_bind(&syn, engine);
+    yew_syn_attach(&syn, yew_syn_lang_named("make"), tb);
+    for (pass = 0U; pass < 64U; pass++) {
+        bool loaded;
+
+        yew_syn_settle(&syn, tb, LINENO(0U),
+                       LINENO(yew_textbuf_line_count(tb)), INT64_MAX, &report);
+        loaded = yew_syn_embed_pump(&syn, engine, INT64_MAX);
+        if (report.fixpoint && syn.embed_pending_count == 0U && !loaded)
+            break;
+    }
+    YEW_ASSERT(pass < 64U);
+    YEW_ASSERT_NOT_NULL(yew_syn_def_resident(engine, yew_syn_lang_named("sh")));
+    YEW_ASSERT(syn.entry.len > 2U);
+    yew_syn_line(engine, syn.entry.data[2], (const u8 *)recipe,
                  (u32)strlen(recipe), &out);
     YEW_ASSERT_EQ_U64(out.stop, YEW_SYN_STOP_OK);
     YEW_ASSERT_EQ_U64(sh_attr_at(&out, 0U), YEW_ATTR_WHITESPACE_SPECIAL);
     for (off = 1U; off < strlen(recipe); off++)
         YEW_ASSERT_EQ_U64(sh_attr_at(&out, off), YEW_ATTR_COMMENT);
+    yew_syn_detach(&syn);
+    yew_textbuf_free(tb);
     yew_syn_engine_free(engine);
 }
